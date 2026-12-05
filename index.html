@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXORDE BRAIN · Facility Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidenav">
+    <div class="sidenav-brand">
+      <div class="logo">EXORDE</div>
+      <div class="logo-sub">BRAIN <span class="ver" id="appVer">2.1</span></div>
+    </div>
+    <nav class="sidenav-nav">
+      <div class="nav-sec">Facility</div>
+      <button class="nav-item active" data-tab="control"><span class="nav-ico">◈</span> Control Room <span class="nav-badge">CR</span></button>
+      <button class="nav-item" data-tab="ops"><span class="nav-ico">▤</span> Operational Levers <span class="nav-badge">OPS</span></button>
+      <button class="nav-item" data-tab="racks"><span class="nav-ico">▦</span> Rack Map <span class="nav-badge">RK</span></button>
+      <div class="nav-sec">Intelligence</div>
+      <button class="nav-item" data-tab="brain"><span class="nav-ico">◎</span> Brain Activity <span class="nav-badge">BR</span></button>
+      <button class="nav-item" data-tab="econ"><span class="nav-ico">$</span> Economics <span class="nav-badge">EC</span></button>
+      <div class="nav-sec">Reference</div>
+      <button class="nav-item" data-tab="ref"><span class="nav-ico">☰</span> Metric Reference <span class="nav-badge">REF</span></button>
+      <button class="nav-item" data-tab="diag"><span class="nav-ico">⊕</span> Diagnostics <span class="nav-badge">DX</span></button>
+    </nav>
+    <div class="sidenav-foot" id="runState">—</div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="search-wrap">
+        <input id="globalSearch" class="search" placeholder="Search metrics, levers, rules, halls…" autocomplete="off">
+      </div>
+      <div class="tb-stats">
+        <div class="tb-pill"><span class="k">Clock</span><span class="v mono" id="clock">—</span></div>
+        <div class="tb-pill"><span class="k">Elapsed</span><span class="v mono" id="elapsed">—</span></div>
+        <div class="tb-pill"><span class="k">Season</span><span class="v" id="tbSeason">—</span></div>
+        <div class="tb-pill"><span class="k">Ambient</span><span class="v mono" id="tbAmbient">—</span></div>
+        <div class="tb-pill"><span class="k">RH / WB</span><span class="v mono" id="tbRh">—</span></div>
+      </div>
+      <div class="tb-actions">
+        <select id="intervalSel" title="Tick interval"></select>
+        <button id="btnPause" class="btn">Pause</button>
+        <button id="btnResume" class="btn btn-primary">Resume</button>
+        <button id="btnStep" class="btn">Step</button>
+        <button id="btnReset" class="btn btn-warn">Reset</button>
+        <button id="btnBrain" class="btn brain-toggle">BRAIN</button>
+        <span class="brain-status" id="brainStatus">—</span>
+      </div>
+    </header>
+
+    <div class="alarm-bar" id="alarmBar"></div>
+
+    <main>
+      <!-- CONTROL ROOM -->
+      <section class="tab-panel active" id="tab-control">
+        <div class="widget-grid cols-4" id="metricGrid"></div>
+        <div class="widget-grid cols-2 mt">
+          <div class="widget wide">
+            <div class="widget-h"><span>Rack inlet temperatures</span><span class="muted">°C · all racks</span></div>
+            <div class="two-col">
+              <div class="chart-box"><div class="chart-cap">Hall A</div><canvas id="chInletA"></canvas></div>
+              <div class="chart-box"><div class="chart-cap">Hall B</div><canvas id="chInletB"></canvas></div>
+            </div>
+          </div>
+          <div class="widget">
+            <div class="widget-h"><span>Power breakdown</span><span class="muted">kW</span></div>
+            <div class="chart-box"><canvas id="chPower"></canvas></div>
+          </div>
+          <div class="widget">
+            <div class="widget-h"><span>Ambient / supply / return</span><span class="muted">°C</span></div>
+            <div class="chart-box"><canvas id="chAmbient"></canvas></div>
+          </div>
+          <div class="widget">
+            <div class="widget-h"><span>Cooling demand vs capacity</span><span class="muted">kW</span></div>
+            <div class="chart-box"><canvas id="chCapacity"></canvas></div>
+          </div>
+          <div class="widget">
+            <div class="widget-h"><span>Chilled water</span><span class="muted">°C</span></div>
+            <div class="chart-box"><canvas id="chChw"></canvas></div>
+          </div>
+        </div>
+        <div class="widget mt">
+          <div class="widget-h"><span>Equipment status</span><span class="muted">CRAC · chillers · N+1</span></div>
+          <div id="equipStatus" class="equip-status"></div>
+        </div>
+      </section>
+
+      <!-- OPERATIONAL LEVERS -->
+      <section class="tab-panel" id="tab-ops">
+        <div class="ops-layout">
+          <div class="widget" id="controlPanel"></div>
+        </div>
+      </section>
+
+      <!-- RACK MAP -->
+      <section class="tab-panel" id="tab-racks">
+        <div class="widget">
+          <div class="widget-h"><span>Rack map</span><span class="muted">click a rack for override / force / block</span></div>
+          <div class="rackmap" id="rackMap"></div>
+        </div>
+      </section>
+
+      <!-- BRAIN -->
+      <section class="tab-panel" id="tab-brain">
+        <div class="widget-grid cols-2">
+          <div class="widget" id="brainStatePanel"></div>
+          <div class="widget">
+            <div class="widget-h"><span>Decision explanation</span></div>
+            <div id="decisionList" class="decision-list"></div>
+          </div>
+        </div>
+        <div class="widget mt">
+          <div class="widget-h"><span>Rule reference</span></div>
+          <div class="table-wrap"><table class="tbl" id="ruleTable"></table></div>
+        </div>
+        <div class="widget mt">
+          <div class="widget-h">
+            <span>Action log</span>
+            <span class="log-filters">
+              <select id="fRule"></select>
+              <select id="fLever"></select>
+              <label>from <input id="fFrom" type="number" min="0" step="1" placeholder="min"></label>
+              <label>to <input id="fTo" type="number" min="0" step="1" placeholder="min"></label>
+              <button class="btn" id="btnCsv">Export CSV</button>
+            </span>
+          </div>
+          <div class="muted small" id="logCount"></div>
+          <div class="table-wrap tall"><table class="tbl log" id="logTable"></table></div>
+        </div>
+      </section>
+
+      <!-- ECONOMICS -->
+      <section class="tab-panel" id="tab-econ">
+        <div class="widget-grid cols-4" id="econCards"></div>
+        <div class="widget mt">
+          <div class="widget-h"><span>Savings vs baseline</span><span class="muted">frozen initial controls · same IT / weather path</span></div>
+          <div id="econBody" class="econ-body"></div>
+        </div>
+      </section>
+
+      <!-- REFERENCE -->
+      <section class="tab-panel" id="tab-ref">
+        <div class="widget">
+          <div class="widget-h"><span>Metric reference</span><input id="refSearch" class="search inline" placeholder="Filter formulas…"></div>
+          <p class="muted small">Formulas match <span class="mono">js/metrics.js</span>. Bands are project assumptions unless noted.</p>
+          <div class="table-wrap"><table class="tbl ref" id="refTable"></table></div>
+        </div>
+      </section>
+
+      <!-- DIAGNOSTICS -->
+      <section class="tab-panel" id="tab-diag">
+        <div class="widget">
+          <div class="widget-h"><span>Engineering diagnostics</span><button class="btn" id="btnDiag">Refresh</button></div>
+          <div id="diagBody"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="rackModal"><div class="modal-card" id="rackModalCard"></div></div>
+<div id="tooltip" class="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/economics.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
